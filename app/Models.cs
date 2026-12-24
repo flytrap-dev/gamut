@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Gamut;
 
@@ -81,10 +82,11 @@ public static class Json
     public static readonly JsonSerializerOptions Compact = new(JsonSerializerDefaults.Web);
 }
 
-public sealed class Store
+public sealed partial class Store
 {
     public const string GlobalId = "global";
     readonly string path;
+    [GeneratedRegex("^#[0-9a-fA-F]{6}\\z")] private static partial Regex HexColor();
     public string Folder { get; }
     public StoreData Data { get; private set; }
     public bool IsNew { get; }
@@ -135,6 +137,8 @@ public sealed class Store
         c.Gap = Math.Clamp(c.Gap, 0, 60);
         c.Thickness = Math.Clamp(c.Thickness, 1, 24);
         c.Opacity = Math.Clamp(c.Opacity, 10, 100);
+        if (c.Color is null || !HexColor().IsMatch(c.Color)) c.Color = "#00ff88";
+        if (c.Style is not ("cross" or "t" or "dot" or "circle")) c.Style = "cross";
         return p;
     }
 

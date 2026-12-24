@@ -9,7 +9,9 @@ function Invoke-Checked([scriptblock]$Command) { & $Command; if ($LASTEXITCODE) 
 if (git status --porcelain) { throw 'Commit your changes first.' }
 if (git tag --list $tag) { throw "$tag already exists. Raise Version in app\Gamut.csproj first." }
 
+.\check-release.ps1
 & .\build-installer.ps1
+.\check-release.ps1 -Setup "installer\GamutSetup-$version.exe"
 $setup = "installer\GamutSetup-$version.exe"
 $notesFile = New-TemporaryFile
 [IO.File]::WriteAllText($notesFile, $Notes)

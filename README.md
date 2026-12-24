@@ -12,7 +12,7 @@ The setup file is not code signed, so Windows may show a "Windows protected your
 - **Repair or uninstall:** run the setup file again, or use Windows Settings, Apps, Installed apps.
 - **Your configs:** `%LOCALAPPDATA%\Gamut\gamut.json`. They stay through updates, and through an uninstall unless you choose to delete them.
 - **Closing:** the X button hides Gamut to the tray or closes it fully. You choose in Settings. Quitting puts your screen back to how it was.
-- **Network:** Gamut only talks to GitHub, and only to look for and download updates.
+- **Network:** Gamut itself only talks to GitHub, to look for and download updates. It sends nothing about you or your PC. Its window is drawn by Microsoft Edge WebView2, a part of Windows that may contact Microsoft by itself.
 - **NVIDIA:** the driver settings and custom resolutions need an NVIDIA card. The rest works on any card.
 
 ## Build it
@@ -24,6 +24,8 @@ You need Node and the .NET 10 SDK.
 | `.\build.ps1` | Builds the app into `Gamut` |
 | `.\build-installer.ps1` | Builds `installer\GamutSetup-<version>.exe` |
 | `.\release.ps1 -Notes "- What changed"` | Builds the installer and publishes it as a GitHub release, which is what the update check reads |
+
+`release.ps1` stops if .NET or a package has a known security fix waiting, or if a file contains your email, user name or folder paths.
 
 To release: raise `Version` in `app\Gamut.csproj`, commit, then run `release.ps1`. Write the notes as a short list. The first five lines show in the app.
 

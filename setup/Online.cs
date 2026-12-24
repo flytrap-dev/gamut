@@ -55,7 +55,7 @@ namespace GamutSetup
             var url = (string)asset["browser_download_url"];
             var digest = asset.TryGetValue("digest", out var value) ? value as string ?? "" : "";
             var size = Convert.ToInt64(asset["size"]);
-            if (!url.StartsWith(Downloads) || !digest.StartsWith("sha256:") || size <= 0 || size > LargestSetup) return null;
+            if (!url.StartsWith(Downloads, StringComparison.Ordinal) || !digest.StartsWith("sha256:", StringComparison.Ordinal) || size <= 0 || size > LargestSetup) return null;
             return new Release { Version = version, Url = url, Hash = digest.Substring(7), Size = size };
         }
 

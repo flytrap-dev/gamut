@@ -80,7 +80,7 @@ public sealed class Updater
             var digest = asset.TryGetProperty("digest", out var value) ? value.GetString() ?? "" : "";
             var size = asset.GetProperty("size").GetInt64();
             if (asset.GetProperty("name").GetString() != $"GamutSetup-{version}.exe") continue;
-            if (!url.StartsWith(Downloads) || !digest.StartsWith("sha256:") || size is <= 0 or > LargestSetup) return null;
+            if (!url.StartsWith(Downloads, StringComparison.Ordinal) || !digest.StartsWith("sha256:", StringComparison.Ordinal) || size is <= 0 or > LargestSetup) return null;
             return new Release(version, root.GetProperty("body").GetString() ?? "", url, size, digest[7..]);
         }
         return null;

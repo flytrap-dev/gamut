@@ -234,7 +234,7 @@ public sealed class MainForm : Form
         Controls.Add(view);
         try
         {
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(store.Folder, "webview"));
+            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(store.Folder, "webview"), new CoreWebView2EnvironmentOptions { IsCustomCrashReportingEnabled = true });
             await view.EnsureCoreWebView2Async(environment);
         }
         catch (WebView2RuntimeNotFoundException)
@@ -256,7 +256,7 @@ public sealed class MainForm : Form
         core.SetVirtualHostNameToFolderMapping("app.gamut", Path.Combine(AppContext.BaseDirectory, "wwwroot"), CoreWebView2HostResourceAccessKind.DenyCors);
         core.AddWebResourceRequestedFilter("https://art.gamut/*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += ServeArt;
-        core.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith("https://app.gamut/");
+        core.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith("https://app.gamut/", StringComparison.Ordinal);
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.WebMessageReceived += OnMessage;
         core.Navigate("https://app.gamut/index.html");
@@ -318,7 +318,7 @@ public sealed class MainForm : Form
 
     async void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (!e.Source.StartsWith("https://app.gamut/")) return;
+        if (!e.Source.StartsWith("https://app.gamut/", StringComparison.Ordinal)) return;
         using var message = JsonDocument.Parse(e.WebMessageAsJson);
         var id = message.RootElement.GetProperty("id").GetInt32();
         openRequests++;
@@ -383,7 +383,7 @@ public sealed class MainForm : Form
             case "games.hide": return await HideGame(Arg<string>(args, "gameId"));
             case "games.unhide": store.Data.HiddenGames.Clear(); store.Save(); await Rescan(); return State();
             case "games.launch": await engine.Launch(FindGame(args)); return State();
-            case "games.folder": using (Process.Start("explorer.exe", $"/select,\"{FindGame(args).Exe}\"")) return null;
+            case "games.folder": using (Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{FindGame(args).Exe}\"")) return null;
             case "tweaks": return await Task.Run(tweaks.List);
             case "tweaks.set": await tweaks.Set(Arg<string>(args, "id"), Arg<bool>(args, "on")); return await Task.Run(tweaks.List);
             case "driver": { var game = FindGame(args); return await Task.Run(() => NvApi.GetDriver(game.Exe)); }
@@ -537,12 +537,12 @@ public sealed class MainForm : Form
     {
         using var dialog = new OpenFileDialog { Filter = "Gamut config|*.gamut" };
         if (dialog.ShowDialog(this) != DialogResult.OK) return null;
+        if (new FileInfo(dialog.FileName).Length > 100_000) throw new InvalidOperationException("That file is not a Gamut config.");
         Profile profile;
         try { profile = JsonSerializer.Deserialize<Profile>(File.ReadAllText(dialog.FileName), Json.Options)!; }
         catch (JsonException) { throw new InvalidOperationException("That file is not a Gamut config."); }
         if (profile?.Look is null || profile.Mode is null || profile.Crosshair is null) throw new InvalidOperationException("That file is not a Gamut config.");
         profile.Id = Guid.NewGuid().ToString("N")[..12];
-        try { ColorTranslator.FromHtml(profile.Crosshair.Color); } catch (Exception) { profile.Crosshair.Color = "#00ff88"; }
         store.Data.Profiles.Add(Store.Clean(profile));
         store.Save();
         return new { profile.Id, state = State() };

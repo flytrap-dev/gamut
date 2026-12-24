@@ -1,3 +1,7 @@
+using System.Runtime.InteropServices;
+
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Gamut;
 
 static class Program
@@ -5,7 +9,6 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        if (args is ["--tweak", var id, var action]) return Tweaks.RunHelper(id, action);
         ApplicationConfiguration.Initialize();
         var dataIndex = Array.IndexOf(args, "--data");
         var folder = dataIndex >= 0 && dataIndex + 1 < args.Length

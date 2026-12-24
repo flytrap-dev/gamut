@@ -93,24 +93,24 @@ public sealed class Tweaks(string folder)
 
     static async Task RunElevated(Tweak tweak, string action)
     {
-        try
+        var tool = Path.Combine(Environment.SystemDirectory, "reg.exe");
+        foreach (var entry in tweak.Entries)
         {
-            using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--tweak {tweak.Id} {action}") { UseShellExecute = true, Verb = "runas" });
-            await process!.WaitForExitAsync();
-            if (process.ExitCode != 0) throw new InvalidOperationException("Windows did not save this change.");
+            var value = action == "on" ? entry.On : action == "off" ? entry.Off : null;
+            if (Equals(Read(entry), value)) continue;
+            var target = $"\"HKLM\\{entry.Path}\" /v \"{entry.Name}\" /f";
+            var arguments = value is null ? $"delete {target}" : $"add {target} /t REG_DWORD /d {value}";
+            try
+            {
+                using var process = Process.Start(new ProcessStartInfo(tool, arguments) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
+                await process!.WaitForExitAsync();
+                if (process.ExitCode != 0 || !Equals(Read(entry), value)) throw new InvalidOperationException("Windows did not save this change.");
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                throw new InvalidOperationException("Nothing changed. This one needs administrator approval.");
+            }
         }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            throw new InvalidOperationException("Nothing changed. This one needs administrator approval.");
-        }
-    }
-
-    public static int RunHelper(string id, string action)
-    {
-        var tweak = All.FirstOrDefault(t => t.Id == id && t.Admin);
-        if (tweak is null || action is not ("on" or "off" or "remove")) return 2;
-        try { Write(tweak, action); return 0; }
-        catch (Exception error) when (error is UnauthorizedAccessException or System.Security.SecurityException or IOException) { return 1; }
     }
 
     static string Key(Entry e) => $@"{e.Path}\{e.Name}";
@@ -257,7 +257,7 @@ public sealed class PowerBoost(string folder)
 
     static void Run(string arguments)
     {
-        using var process = Process.Start(new ProcessStartInfo("powercfg.exe", arguments) { CreateNoWindow = true, UseShellExecute = false });
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "powercfg.exe"), arguments) { CreateNoWindow = true, UseShellExecute = false });
         process?.WaitForExit(3000);
     }
 }

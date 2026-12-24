@@ -3,15 +3,23 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
+
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace GamutSetup
 {
     static class Program
     {
+        const uint OnlySystemFolder = 0x800;
+
+        [DllImport("kernel32.dll")] static extern bool SetDefaultDllDirectories(uint folders);
+
         [STAThread]
         static int Main(string[] args)
         {
+            SetDefaultDllDirectories(OnlySystemFolder);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var silent = args.Contains("--silent");
