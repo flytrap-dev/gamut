@@ -1,0 +1,9 @@
+bin/
+obj/
+node_modules/
+/ui/dist/
+/Gamut/
+/installer/
+*.log
+.vs/
+.claude/
